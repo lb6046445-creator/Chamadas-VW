@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp IA Video Call</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: #0b141a;
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Container do Telemóvel */
+        .phone-container {
+            width: 100%;
+            max-width: 450px;
+            height: 100vh;
+            background: #121b22;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 20px;
+        }
+
+        /* Ecrã de Configuração Inicial */
+        .setup-screen {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+        }
+
+        .setup-screen h2 {
+            color: #00a884;
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .upload-box {
+            border: 2px dashed #00a884;
+            padding: 30px;
+            border-radius: 10px;
+            cursor: pointer;
+            background: #202c33;
+            transition: 0.3s;
+        }
+
+        .upload-box:hover {
+            background: #2a3942;
+        }
+
+        .upload-box p {
+            color: #8696a0;
+            font-size: 14px;
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        .preview-img {
+            width: 120px;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 50%;
+            margin: 15px auto;
+            display: none;
+            border: 3px solid #00a884;
+        }
+
+        .btn-call {
+            background-color: #00a884;
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn-call:disabled {
+            background-color: #2a3942;
+            color: #667781;
+            cursor: not-allowed;
+        }
+
+        /* Interface da Chamada (Oculta por padrão) */
+        .call-screen {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-size: cover;
+            background-position: center;
+            z-index: 10;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 40px 20px;
+        }
+
+        /* Overlay escuro para melhorar visibilidade */
+        .call-screen::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            z-index: -1;
+        }
+
+        .call-header {
+            text-align: center;
+            z-index: 11;
+        }
+
+        .call-status {
+            font-size: 14px;
+            color: #e9edef;
+            letter-spacing: 1px;
+            animation: pulse 1.5s infinite;
+        }
+
+        /* Miniatura do Usuário (Sua Câmera / Foto IA) */
+        .user-preview {
+            position: absolute;
+            top: 100px;
+            right: 20px;
+            width: 100px;
+            height: 150px;
+            border-radius: 8px;
+            background-size: cover;
+            background-position: center;
+            border: 2px solid white;
+            box-shadow: 0px 4px 10px rgba(0,0,0,0.3);
+            z-index: 12;
+        }
+
+        .ia-badge {
+            position: absolute;
+            bottom: 5px;
+            left: 5px;
+            background: rgba(0, 168, 132, 0.8);
+            color: white;
+            font-size: 9px;
+            padding: 2px 5px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+
+        /* Controlos da Chamada */
+        .call-controls {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            width: 100%;
+            background: rgba(20, 30, 38, 0.85);
+            padding: 20px;
+            border-radius: 30px;
+            backdrop-filter: blur(10px);
+            z-index: 11;
+        }
+
+        .control-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            color: white;
+            font-size: 18px;
+        }
+
+        .btn-mute, .btn-video { background-color: #2a3942; }
+        .btn-hangup { background-color: #ea0038; }
+
+        @keyframes pulse {
+            0% { opacity: 0.6; }
+            50% { opacity: 1; }
+            100% { opacity: 0.6; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="phone-container">
+        
+        <div class="setup-screen" id="setup-screen">
+            <div>
+                <h2>WhatsApp IA Call</h2>
+                <p style="color: #8696a0; font-size: 14px;">Escolha a identidade visual e de voz para a chamada.</p>
+            </div>
+
+            <div class="upload-box" onclick="document.getElementById('file-input').click()">
+                <p>📍 Clique para carregar a Foto do Avatar</p>
+                <img id="preview" class="preview-img" alt="Avatar Preview">
+            </div>
+            <input type="file" id="file-input" accept="image/*" onchange="previewImage(event)">
+
+            <button class="btn-call" id="start-btn" disabled onclick="startCall()">
+                Iniciar Chamada de Vídeo
+            </button>
+        </div>
+
+        <div class="call-screen" id="call-screen">
+            
+            <div class="call-header">
+                <h1 id="remote-name" style="font-size: 22px; font-weight: 500;">Contacto</h1>
+                <p class="call-status" id="status-text">A PROCESSAR FILTRO DE IA...</p>
+            </div>
+
+            <div class="user-preview" id="my-view">
+                <span class="ia-badge">VOZ & IMAGEM IA</span>
+            </div>
+
+            <div class="call-controls">
+                <button class="control-btn btn-mute">🎤</button>
